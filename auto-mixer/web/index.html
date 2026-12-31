@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WING Auto-Mixer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>WING Auto-Mixer</h1>
+  <span id="conn" class="pill">Starting</span>
+  <nav id="tabs">
+    <button data-tab="mix">Mix</button>
+    <button data-tab="sound">Soundcheck</button>
+    <button data-tab="eq">EQ</button>
+    <button data-tab="room">Speakers</button>
+    <button data-tab="setup">Setup</button>
+  </nav>
+</header>
+<p id="banner" role="status" hidden></p>
+<main>
+<section id="mix">
+  <div class="bar">
+    <button id="live" class="big">Start auto-mix</button>
+    <button id="restore" hidden>Stop and put faders back</button>
+    <button id="learn">Learn this mix (60 s)</button>
+    <span id="status"></span>
+  </div>
+  <table><thead><tr><th>Ch</th><th>Name</th><th>Role</th><th class="w">Level</th><th>Fader</th><th>Ride</th><th>State</th></tr></thead><tbody id="rows"></tbody></table>
+  <p id="nomix" class="dim">Channels show up here once they have a role. Set roles in Setup.</p>
+  <h2>What it has done</h2>
+  <pre id="log" class="dim"></pre>
+</section>
+
+<section id="sound" hidden>
+  <h2>What's the problem?</h2>
+  <form id="ask" class="bar">
+    <input id="askText" size="48" placeholder="I plugged the guitar in on channel 5 but there's no sound" aria-label="Describe the problem">
+    <button>Go</button>
+    <button type="button" id="talk" hidden>Speak</button>
+  </form>
+  <p class="dim">Or pick a channel: <select id="docCh" aria-label="Channel"></select> <button id="docGo">Check for sound</button></p>
+  <div id="doc" class="card" hidden>
+    <h2 id="docTitle"></h2>
+    <div class="meter"><i id="docMeter"></i></div>
+    <p id="docHead" class="lead" role="status"></p>
+    <button id="docFix" class="big" hidden></button>
+    <ol id="docCheck"></ol>
+    <ul id="docSteps"></ul>
+    <p id="docDid" class="dim"></p>
+    <button id="docStop">Done</button>
+  </div>
+</section>
+
+<section id="eq" hidden>
+  <h2>EQ a channel</h2>
+  <p>Channel <select id="eqCh" aria-label="Channel"></select></p>
+  <form id="eqAsk" class="bar">
+    <input id="eqText" size="40" placeholder="muddy, harsh, boomy, thin, dull..." aria-label="Describe the sound">
+    <button>Suggest from words</button>
+  </form>
+  <div class="bar">
+    <button id="eqListen">Listen for 10 seconds</button>
+    <span class="dim">Solo the channel on the WING first. The Mac must be hearing the WING, not the room.</span>
+  </div>
+  <div id="eqPlan" class="card" hidden>
+    <p id="eqNote"></p>
+    <ul id="eqList"></ul>
+    <button id="eqApply" class="big">Apply to the WING</button>
+    <p class="dim">In-ear mixes may hear EQ changes too.</p>
+  </div>
+  <button id="eqUndo" hidden>Undo this channel's EQ</button>
+</section>
+
+<section id="room" hidden>
+  <h2>Tune the speakers with the RTA mic</h2>
+  <ol>
+    <li>Plug the RTA mic into something the Mac can hear, then pick it under Setup, Audio input.</li>
+    <li>Send the Mac's sound to a spare WING channel, with no EQ and no effects. Keep it low to start.</li>
+    <li>Turn off the VENU360's own AutoEQ, so the two don't fight.</li>
+    <li>Play the noise, then measure in 4 to 6 seats around the room.</li>
+  </ol>
+  <div class="bar">
+    <button id="noise">Play test noise</button>
+    <label>Noise level <input id="noiseVol" type="range" min="-50" max="-10" value="-40"></label>
+  </div>
+  <div class="bar">
+    <button id="measure" class="big">Measure this seat</button>
+    <button id="mReset">Start over</button>
+    <span id="mCount">No seats measured</span>
+  </div>
+  <p><label>Don't boost or cut below <input id="low" type="number" value="50" min="40" max="200" size="4"> Hz</label></p>
+  <canvas id="graph" width="900" height="260" aria-label="Average response of the room"></canvas>
+  <div id="spk" class="card" hidden>
+    <p>Enter these on the VENU360 as parametric (PEQ) bells, then measure again to check.</p>
+    <table><thead><tr><th>Frequency</th><th>Gain</th><th>Q</th></tr></thead><tbody id="spkRows"></tbody></table>
+  </div>
+  <h2>VENU360 connection check</h2>
+  <p class="dim">This looks but changes nothing. dbx doesn't publish how to change its EQ over the network, so this report is what's needed to add that.</p>
+  <form id="venu" class="bar">
+    <input id="venuIP" placeholder="VENU360 address" aria-label="VENU360 address">
+    <input id="venuPw" type="password" placeholder="Password, if changed" aria-label="VENU360 password">
+    <button>Check</button>
+  </form>
+  <pre id="venuOut" hidden></pre>
+</section>
+
+<section id="setup" hidden>
+  <h2>1. Connect</h2>
+  <form id="conForm" class="bar">
+    <input id="ip" placeholder="WING address" aria-label="WING address">
+    <button>Connect</button>
+    <button type="button" id="find">Find it for me</button>
+    <button type="button" id="practice">Practice without a WING</button>
+  </form>
+  <h2>2. Meter check</h2>
+  <p>Talk into one mic and watch which channel moves: <b id="loud">nothing yet</b></p>
+  <label><input type="checkbox" id="metersOK"> The right channel moved</label>
+  <h2>3. In-ear mixes</h2>
+  <p>Tick every bus that feeds somebody's ears. Any channel that feeds a ticked bus after its fader will never be ridden, so ears don't change.</p>
+  <div id="ears"></div>
+  <button id="earsSave">Save in-ear buses</button>
+  <h2>4. Channel roles</h2>
+  <div class="bar"><button id="refresh">Read names and sends again</button></div>
+  <table><thead><tr><th>Ch</th><th>Name</th><th>Role</th><th>Ride it</th></tr></thead><tbody id="roleRows"></tbody></table>
+  <h2>5. Known-good setup</h2>
+  <p>When everything works, save it. Soundcheck compares against this to spot what changed. <span id="goodAt"></span></p>
+  <button id="good">Save today's setup as known good</button>
+  <p><label><input type="checkbox" id="autoFix"> Soundcheck may switch a silent channel from ALT or AUX back to its main input by itself</label></p>
+  <h2>6. Limits</h2>
+  <div id="limits"></div>
+  <h2>7. Audio input</h2>
+  <p>Used for ringing alerts, listening EQ and speaker tuning.</p>
+  <div class="bar">
+    <button id="micOn">Turn on audio input</button>
+    <select id="mic" hidden aria-label="Audio input"></select>
+    <select id="side" aria-label="Side"><option value="0">Left or mono</option><option value="1">Right</option></select>
+    <div class="meter" style="width:160px"><i id="micMeter"></i></div>
+  </div>
+  <p><label><input type="checkbox" id="ringing"> This input is a mic in the room: pause boosts when it hears ringing</label></p>
+  <p><button id="quit">Quit WING Auto-Mixer</button></p>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
