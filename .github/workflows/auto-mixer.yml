@@ -1,0 +1,29 @@
+name: auto-mixer
+on:
+  pull_request:
+    paths: ["auto-mixer/**", ".github/workflows/auto-mixer.yml"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: auto-mixer/go.mod
+          cache: false
+      - run: go vet ./... && go test -parallel 16 ./...
+        working-directory: auto-mixer
+      - run: auto-mixer/build-mac.sh
+      - name: Start the finished app and check that it answers
+        run: |
+          "auto-mixer/dist/WING Auto-Mixer.app/Contents/MacOS/automixer" -practice -no-open -data "$RUNNER_TEMP/am" &
+          sleep 3
+          curl -fsS http://127.0.0.1:8377/api/state | grep -q '"connected":true'
+          kill %1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WING-Auto-Mixer
+          path: auto-mixer/dist/WING-Auto-Mixer.zip
